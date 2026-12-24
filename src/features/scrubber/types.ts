@@ -5,6 +5,8 @@
 
 export type SourceFormat = 'dotenv' | 'json' | 'yaml';
 
+export type OutputFormat = 'dotenv' | 'yaml' | 'json' | 'shell' | 'nginx';
+
 export type ParsedLine =
   | { kind: 'blank'; raw: string }
   | { kind: 'comment'; raw: string }

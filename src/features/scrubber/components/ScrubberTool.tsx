@@ -14,6 +14,8 @@ export function ScrubberTool() {
     toggleKeepValues,
     spacing,
     setSpacing,
+    outputFormat,
+    setOutputFormat,
     overrides,
     toggleKey,
     applySmartSelect,
@@ -54,7 +56,12 @@ export function ScrubberTool() {
           onClear={clearInput}
         />
 
-        <OutputPanel value={serializedOutput} hasInput={hasInput} />
+        <OutputPanel
+          value={serializedOutput}
+          hasInput={hasInput}
+          outputFormat={outputFormat}
+          onOutputFormatChange={setOutputFormat}
+        />
       </div>
 
       {/* Stats bar */}
