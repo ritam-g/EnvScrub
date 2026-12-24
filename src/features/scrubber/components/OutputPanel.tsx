@@ -1,20 +1,33 @@
 import React, { useRef } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { useClipboard } from '@/hooks/useClipboard';
 import { downloadFile } from '@/lib/download';
 import { Copy, Check, Download, ShieldCheck } from 'lucide-react';
+import { OUTPUT_FORMAT_OPTIONS } from '../constants';
+import type { OutputFormat } from '../types';
 
 export interface OutputPanelProps {
   value: string;
   hasInput: boolean;
+  outputFormat?: OutputFormat;
+  onOutputFormatChange?: (format: OutputFormat) => void;
 }
 
-export function OutputPanel({ value, hasInput }: OutputPanelProps) {
+export function OutputPanel({
+  value,
+  hasInput,
+  outputFormat = 'dotenv',
+  onOutputFormatChange,
+}: OutputPanelProps) {
   const { copy, copied } = useClipboard();
   const lineCount = value ? value.split('\n').length : 1;
   const lineNumbers = Array.from({ length: Math.max(lineCount, 12) }, (_, i) => i + 1);
   const linesRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  const formatMeta =
+    OUTPUT_FORMAT_OPTIONS.find((opt) => opt.value === outputFormat) ?? OUTPUT_FORMAT_OPTIONS[0];
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (linesRef.current) {
@@ -30,17 +43,17 @@ export function OutputPanel({ value, hasInput }: OutputPanelProps) {
 
   const handleDownload = () => {
     if (value) {
-      downloadFile(value, '.env');
+      downloadFile(value, formatMeta.fileName);
     }
   };
 
   return (
     <div className="flex flex-col h-full rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all duration-200">
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 text-xs">
         <div className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          <span>Output (.env format)</span>
+          <span>Output ({formatMeta.headerLabel})</span>
           {value && (
             <span className="text-[11px] text-slate-400 dark:text-slate-500">
               ({lineCount} line{lineCount !== 1 ? 's' : ''})
@@ -48,11 +61,25 @@ export function OutputPanel({ value, hasInput }: OutputPanelProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* aria-live container for copy announcement */}
           <span className="sr-only" aria-live="polite">
             {copied ? 'Copied sanitized configuration to clipboard' : ''}
           </span>
+
+          {onOutputFormatChange && (
+            <Select
+              id="output-format-select"
+              aria-label="Output format"
+              value={outputFormat}
+              onChange={(e) => onOutputFormatChange(e.target.value as OutputFormat)}
+              options={OUTPUT_FORMAT_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+              }))}
+              className="h-7 py-0.5 pl-2.5 pr-7 text-xs"
+            />
+          )}
 
           <Button
             type="button"
@@ -80,9 +107,9 @@ export function OutputPanel({ value, hasInput }: OutputPanelProps) {
             onClick={handleDownload}
             icon={<Download className="h-3.5 w-3.5" />}
             className="text-xs h-7 px-2.5"
-            title="Download as clean .env file"
+            title={`Download as ${formatMeta.fileName}`}
           >
-            Download .env
+            {formatMeta.downloadLabel}
           </Button>
         </div>
       </div>

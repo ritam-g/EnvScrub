@@ -112,4 +112,39 @@ describe('ScrubberTool (React Testing Library Integration Tests)', () => {
       screen.getByText(/copied sanitized configuration to clipboard/i)
     ).toBeInTheDocument();
   });
+
+  it('4. Output format selector converts output between .env, YAML, JSON, Shell, and Nginx', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<ScrubberTool />);
+
+    const textarea = screen.getByLabelText(/configuration input/i);
+    await user.type(textarea, 'data=true\ntoken="o73408orhblsn 9yo3r"');
+
+    // Turn Keep values ON so values are visible
+    const toggle = screen.getByRole('switch');
+    await user.click(toggle);
+
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+
+    const formatSelect = screen.getByLabelText(/output format/i);
+    const outputPanel = screen.getByTestId('output-panel');
+
+    // Switch to YAML
+    await user.selectOptions(formatSelect, 'yaml');
+    expect(outputPanel.textContent).toBe('data: true\ntoken: "o73408orhblsn 9yo3r"');
+    expect(screen.getByRole('button', { name: /download \.yml/i })).toBeInTheDocument();
+
+    // Switch to JSON
+    await user.selectOptions(formatSelect, 'json');
+    expect(JSON.parse(outputPanel.textContent ?? '{}')).toEqual({
+      data: true,
+      token: 'o73408orhblsn 9yo3r',
+    });
+
+    // Switch to Nginx
+    await user.selectOptions(formatSelect, 'nginx');
+    expect(outputPanel.textContent).toBe('set $data "true";\nset $token "o73408orhblsn 9yo3r";');
+  });
 });

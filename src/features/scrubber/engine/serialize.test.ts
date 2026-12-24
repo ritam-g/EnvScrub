@@ -98,4 +98,48 @@ export DEBUG = false # inline note
 
     expect(output2).toBe(output1);
   });
+
+  it('serializes to YAML format with unquoted booleans/numbers and quoted strings with spaces', () => {
+    const lines: ScrubbedLine[] = [
+      { kind: 'comment', raw: '# App settings' },
+      { kind: 'entry', key: 'data', value: 'true', exportPrefix: false, isRemoved: false },
+      { kind: 'entry', key: 'PORT', value: '3000', exportPrefix: false, isRemoved: false },
+      {
+        kind: 'entry',
+        key: 'token',
+        value: 'o73408orhblsn 9yo3r',
+        exportPrefix: false,
+        isRemoved: false,
+      },
+      { kind: 'entry', key: 'SECRET', value: '', exportPrefix: false, isRemoved: true },
+    ];
+
+    expect(serialize(lines, 'tight', 'yaml')).toBe(
+      '# App settings\ndata: true\nPORT: 3000\ntoken: "o73408orhblsn 9yo3r"\nSECRET: ""'
+    );
+  });
+
+  it('serializes to JSON, Shell export, and Nginx formats', () => {
+    const lines: ScrubbedLine[] = [
+      { kind: 'entry', key: 'data', value: 'true', exportPrefix: false, isRemoved: false },
+      { kind: 'entry', key: 'PORT', value: '3000', exportPrefix: false, isRemoved: false },
+      { kind: 'entry', key: 'token', value: 'abc 123', exportPrefix: false, isRemoved: false },
+      { kind: 'entry', key: 'SECRET', value: '', exportPrefix: false, isRemoved: true },
+    ];
+
+    expect(JSON.parse(serialize(lines, 'tight', 'json'))).toEqual({
+      data: true,
+      PORT: 3000,
+      token: 'abc 123',
+      SECRET: '',
+    });
+
+    expect(serialize(lines, 'tight', 'shell')).toBe(
+      'export data=true\nexport PORT=3000\nexport token="abc 123"\nexport SECRET=""'
+    );
+
+    expect(serialize(lines, 'tight', 'nginx')).toBe(
+      'set $data "true";\nset $PORT "3000";\nset $token "abc 123";\nset $SECRET "";'
+    );
+  });
 });

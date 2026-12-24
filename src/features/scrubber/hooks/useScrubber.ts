@@ -8,7 +8,7 @@ import {
   getSmartOverrides,
   SAMPLE_ENV_INPUT,
 } from '../engine';
-import type { ScrubOptions } from '../types';
+import type { OutputFormat, ScrubOptions } from '../types';
 
 export function useScrubber() {
   // Input state is purely in-memory — NEVER saved to localStorage or URL params
@@ -18,6 +18,10 @@ export function useScrubber() {
   // Global settings
   const [keepValues, setKeepValues] = useState<boolean>(false);
   const [spacing, setSpacing] = useLocalStorage<'tight' | 'spaced'>('envscrub_spacing', 'tight');
+  const [outputFormat, setOutputFormat] = useLocalStorage<OutputFormat>(
+    'envscrub_output_format',
+    'dotenv'
+  );
   const [overrides, setOverrides] = useState<Record<string, 'keep' | 'remove'>>({});
 
   // Parse document from debounced input
@@ -58,8 +62,8 @@ export function useScrubber() {
   // Final serialized output
   const serializedOutput = useMemo(() => {
     if (!debouncedInput.trim()) return '';
-    return serialize(scrubResult.lines, spacing);
-  }, [debouncedInput, scrubResult.lines, spacing]);
+    return serialize(scrubResult.lines, spacing, outputFormat);
+  }, [debouncedInput, scrubResult.lines, spacing, outputFormat]);
 
   // Action handlers
   const loadSample = useCallback(() => {
@@ -130,6 +134,8 @@ export function useScrubber() {
     toggleKeepValues,
     spacing,
     setSpacing,
+    outputFormat,
+    setOutputFormat,
     overrides,
     setOverride,
     toggleKey,
